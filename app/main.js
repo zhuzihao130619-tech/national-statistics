@@ -12,6 +12,11 @@
 
   window.__shotReady = false;
 
+  /* An indicator the top-bar search asked to highlight after the next
+   * render: the card (or metric-strip box) whose data-ind matches it gets
+   * a .flash ring and is scrolled into view. */
+  var pendingHighlight = null;
+
   function currentYear() { return D.prefs.year; }
 
   function fillYearSelect() {
@@ -52,6 +57,15 @@
       throw err;
     }
     window.scrollTo(0, 0);
+    if (pendingHighlight) {
+      var target = main.querySelector('[data-ind="' + pendingHighlight.replace(/"/g, '') + '"]');
+      pendingHighlight = null;
+      if (target) {
+        target.classList.add('flash');
+        target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        setTimeout(function () { target.classList.remove('flash'); }, 2600);
+      }
+    }
     window.__shotReady = true;
   }
 
@@ -59,6 +73,74 @@
     D.prefs.year = parseInt(yearSelect.value, 10);
     D.savePrefs();
     render();
+  });
+
+  /* Top-bar metric search: a dropdown over every indicator. Picking one
+   * jumps to its page and flashes the card (or metric-strip box) for it. */
+  var searchBox = document.getElementById('metricSearch');
+  var searchInput = document.getElementById('metricSearchInput');
+  var searchResults = document.getElementById('metricSearchResults');
+  var PAGE_LABELS = { '#/': 'Overview', '#/population': 'Population', '#/economy': 'Economy', '#/health': 'Health & Education' };
+
+  function closeSearch() {
+    searchResults.hidden = true;
+    searchInput.setAttribute('aria-expanded', 'false');
+  }
+
+  function searchMatches(q) {
+    var query = (q || '').trim().toLowerCase();
+    if (!query) return [];
+    return D.INDICATORS.filter(function (ind) {
+      return ind.name.toLowerCase().indexOf(query) !== -1;
+    });
+  }
+
+  function renderSearchResults() {
+    var rows = searchMatches(searchInput.value).slice(0, 8);
+    if (!rows.length) {
+      searchResults.innerHTML = '<li class="metric-none">No indicator matches &ldquo;' + D.esc(searchInput.value.trim()) + '&rdquo;.</li>';
+    } else {
+      searchResults.innerHTML = rows.map(function (ind) {
+        return '<li><button type="button" role="option" data-page="' + ind.page + '" data-ind="' + D.esc(ind.name) + '">' +
+          '<span class="mr-name">' + D.esc(ind.name) + '</span>' +
+          '<span class="mr-page">' + PAGE_LABELS[ind.page] + ' · ' + D.esc(ind.value(currentYear())) + '</span>' +
+          '</button></li>';
+      }).join('');
+    }
+    searchResults.hidden = false;
+    searchInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function jumpToIndicator(page, name) {
+    closeSearch();
+    searchInput.value = '';
+    pendingHighlight = name;
+    if (window.location.hash === page || (page === '#/' && (window.location.hash === '' || window.location.hash === '#/'))) {
+      render();
+    } else {
+      window.location.hash = page;
+    }
+  }
+
+  searchInput.addEventListener('input', renderSearchResults);
+  searchInput.addEventListener('focus', function () {
+    if (searchInput.value.trim()) renderSearchResults();
+  });
+  searchInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeSearch(); searchInput.blur(); }
+    if (e.key === 'Enter') {
+      var first = searchMatches(searchInput.value)[0];
+      if (first) jumpToIndicator(first.page, first.name);
+    }
+  });
+  searchResults.addEventListener('mousedown', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button[data-ind]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    jumpToIndicator(btn.dataset.page, btn.dataset.ind);
+  });
+  document.addEventListener('click', function (e) {
+    if (searchBox && !searchBox.contains(e.target)) closeSearch();
   });
 
   /* Year capsule buttons (rendered inside each page) do the same job as

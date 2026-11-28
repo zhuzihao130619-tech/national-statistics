@@ -22,6 +22,11 @@
       <a href="#/economy" data-nav="economy">Economy</a>
       <a href="#/health" data-nav="health">Health &amp; Education</a>
     </nav>
+    <div class="metric-search" id="metricSearch">
+      <label class="visually-hidden" for="metricSearchInput">Search indicators</label>
+      <input id="metricSearchInput" type="search" placeholder="Find an indicator…" autocomplete="off" aria-expanded="false" aria-controls="metricSearchResults" role="combobox">
+      <ul class="metric-results" id="metricSearchResults" role="listbox" hidden></ul>
+    </div>
     <p class="year-pick">
       <label for="yearSelect">Year</label>
       <select id="yearSelect"></select>

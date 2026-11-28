@@ -12,17 +12,28 @@
   var YEARS = [2019, 2020, 2021, 2022, 2023, 2024];
 
   /* Yearly indicators. Sources: Statistics Bureau of Japan (population,
-   * unemployment), World Bank (GDP, GDP per capita), MHLW (life expectancy,
-   * fertility), OECD (health spending), Ministry of Finance (trade).
-   * GDP in US$ is nominal (yen figures are the Cabinet Office's nominal GDP).
-   * Life expectancy for 2024 carries the 2023 figure (latest published). */
+   * unemployment, CPI), World Bank (GDP, GDP per capita, WDI), MHLW (life
+   * expectancy, fertility), OECD (health spending), Ministry of Finance
+   * (trade). Population is the 1 October estimate, millions. GDP in US$ is
+   * nominal, World Bank WDI, current US$; yen figures are the Cabinet
+   * Office's nominal GDP, trillion yen. Life expectancy is the MHLW
+   * abridged life table, total at birth. CPI is the annual-average
+   * consumer price index, % change on a year earlier (Statistics Bureau
+   * of Japan / World Bank). */
   var YEAR_DATA = {
-    2019: { pop: 126.2, gdpUsd: 5.1, gdpYen: 557, gdpPc: 40500, life: 84.6, medianAge: 48.4, unemp: 2.4, fertility: 1.36, healthPct: 10.7, exports: 706, imports: 721 },
-    2020: { pop: 126.1, gdpUsd: 5.1, gdpYen: 537, gdpPc: 40100, life: 84.0, medianAge: 48.6, unemp: 2.8, fertility: 1.33, healthPct: 11.0, exports: 641, imports: 635 },
-    2021: { pop: 125.5, gdpUsd: 5.0, gdpYen: 552, gdpPc: 39900, life: 84.0, medianAge: 48.8, unemp: 2.8, fertility: 1.30, healthPct: 11.2, exports: 756, imports: 769 },
-    2022: { pop: 125.1, gdpUsd: 4.3, gdpYen: 560, gdpPc: 34100, life: 84.0, medianAge: 49.0, unemp: 2.6, fertility: 1.26, healthPct: 11.0, exports: 746, imports: 902 },
-    2023: { pop: 124.6, gdpUsd: 4.2, gdpYen: 592, gdpPc: 33800, life: 84.0, medianAge: 49.1, unemp: 2.6, fertility: 1.20, healthPct: 10.9, exports: 717, imports: 785 },
-    2024: { pop: 124.1, gdpUsd: 4.0, gdpYen: 609, gdpPc: 32500, life: 84.0, medianAge: 49.1, unemp: 2.5, fertility: 1.15, healthPct: 10.9, exports: 711, imports: 737 }
+    2019: { pop: 126.6, gdpUsd: 5.246, gdpYen: 557, gdpPc: 41425, life: 84.6, medianAge: 48.4, unemp: 2.4, cpi: 0.5, fertility: 1.36, healthPct: 10.7, exports: 706, imports: 721 },
+    2020: { pop: 126.1, gdpUsd: 5.189, gdpYen: 537, gdpPc: 41099, life: 84.6, medianAge: 48.6, unemp: 2.8, cpi: 0.0, fertility: 1.33, healthPct: 11.0, exports: 641, imports: 635 },
+    2021: { pop: 125.5, gdpUsd: 5.226, gdpYen: 552, gdpPc: 41581, life: 84.4, medianAge: 48.8, unemp: 2.8, cpi: -0.2, fertility: 1.30, healthPct: 11.2, exports: 756, imports: 769 },
+    2022: { pop: 124.9, gdpUsd: 4.448, gdpYen: 560, gdpPc: 35548, life: 84.0, medianAge: 49.0, unemp: 2.6, cpi: 2.5, fertility: 1.26, healthPct: 11.0, exports: 746, imports: 902 },
+    2023: { pop: 124.4, gdpUsd: 4.385, gdpYen: 592, gdpPc: 35215, life: 84.0, medianAge: 49.1, unemp: 2.6, cpi: 3.3, fertility: 1.20, healthPct: 10.9, exports: 717, imports: 785 },
+    2024: { pop: 123.8, gdpUsd: 4.190, gdpYen: 609, gdpPc: 33797, life: 84.0, medianAge: 49.1, unemp: 2.5, cpi: 2.7, fertility: 1.15, healthPct: 10.9, exports: 711, imports: 737 }
+  };
+
+  /* Life expectancy at birth by sex, years. MHLW abridged life tables.
+   * Women live about six years longer than men in every year shown. */
+  var LIFE_SEX = {
+    male: [81.4, 81.6, 81.5, 81.1, 81.1, 81.1],
+    female: [87.5, 87.7, 87.6, 87.1, 87.1, 87.1]
   };
 
   /* Age structure, percent of population. Statistics Bureau of Japan. */
@@ -54,11 +65,12 @@
 
   var REGIONS = ['Kanto', 'Kansai', 'Chubu', 'Hokkaido', 'Kyushu', 'Chugoku'];
 
-  /* Share of GDP, 2023. World Bank. */
+  /* Share of GDP, 2023. World Bank: services 69.8%, industry 28.6%,
+   * agriculture 0.9% (rounded here to one decimal). */
   var INDUSTRY = [
-    { label: 'Services', value: 70, color: '#1e4e79' },
-    { label: 'Industry', value: 29, color: '#b42318' },
-    { label: 'Agriculture', value: 1, color: '#7a6a2f' }
+    { label: 'Services', value: 69.8, color: '#1e4e79' },
+    { label: 'Industry', value: 28.6, color: '#b42318' },
+    { label: 'Agriculture', value: 0.9, color: '#7a6a2f' }
   ];
 
   /* Major export categories, approximate share of exports, 2023.
@@ -72,11 +84,13 @@
     { name: 'Food and other goods', share: 20 }
   ];
 
-  /* Health and education, latest published. MHLW, OECD, UNDP, UNESCO. */
+  /* Health and education, latest published. MHLW, OECD, UNDP, UNESCO.
+   * HDI is the UNDP Human Development Index (0–1), 2023. */
   var HEALTH_EDU = {
     lifeMale: 81.1, lifeFemale: 87.1, lifeYear: 2023,
     infantMortality: 1.8, doctorsPer1000: 2.6, bedsPer1000: 12.6,
-    literacy: 99, meanSchooling: 12.8, expectedSchooling: 15.2
+    literacy: 99, meanSchooling: 12.8, expectedSchooling: 15.2,
+    hdi: 0.925, hdiYear: 2023
   };
 
   var SOURCES = 'Statistics Bureau of Japan · Ministry of Health, Labour and Welfare · Cabinet Office · Ministry of Finance · World Bank · OECD · UNDP';
@@ -155,8 +169,9 @@
     return out;
   }
 
-  /* Total population, 2024 (millions), for prefecture shares. */
-  var NATIONAL_POP_2024 = 124.1;
+  /* Total population, 2024 (millions), for prefecture shares. Statistics
+   * Bureau of Japan, 1 October 2024 estimate. */
+  var NATIONAL_POP_2024 = 123.8;
 
   /* Every indicator on the site, for the search box. value(year) returns
    * the display string for the selected year; currency follows the user's
@@ -174,6 +189,7 @@
     { name: 'Life expectancy', page: '#/health', value: function (y) { return fmt(YEAR_DATA[y].life, 1) + ' years'; } },
     { name: 'Median age', page: '#/population', value: function (y) { return fmt(YEAR_DATA[y].medianAge, 1) + ' years'; } },
     { name: 'Unemployment', page: '#/economy', value: function (y) { return fmt(YEAR_DATA[y].unemp, 1) + '%'; } },
+    { name: 'Inflation (CPI)', page: '#/economy', value: function (y) { return fmt(YEAR_DATA[y].cpi, 1) + '%'; } },
     { name: 'Fertility rate', page: '#/population', value: function (y) { return fmt(YEAR_DATA[y].fertility, 2) + ' children per woman'; } },
     { name: 'Health spending', page: '#/health', value: function (y) { return fmt(YEAR_DATA[y].healthPct, 1) + '% of GDP'; } },
     { name: 'Exports', page: '#/economy', value: function (y) { return '$' + fmt(YEAR_DATA[y].exports) + 'B'; } },
@@ -188,7 +204,9 @@
     { name: 'Doctors per 1,000 people', page: '#/health', value: function () { return fmt(HEALTH_EDU.doctorsPer1000, 1); } },
     { name: 'Hospital beds per 1,000 people', page: '#/health', value: function () { return fmt(HEALTH_EDU.bedsPer1000, 1); } },
     { name: 'Literacy', page: '#/health', value: function () { return fmt(HEALTH_EDU.literacy) + '%'; } },
+    { name: 'HDI', page: '#/health', value: function () { return fmt(HEALTH_EDU.hdi, 3); } },
     { name: 'Mean schooling', page: '#/health', value: function () { return fmt(HEALTH_EDU.meanSchooling, 1) + ' years'; } },
+    { name: 'Expected schooling', page: '#/health', value: function () { return fmt(HEALTH_EDU.expectedSchooling, 1) + ' years'; } },
     { name: 'Infant mortality', page: '#/health', value: function () { return fmt(HEALTH_EDU.infantMortality, 1) + ' per 1,000 births'; } }
   ];
 
@@ -203,6 +221,7 @@
     NATIONAL_POP_2024: NATIONAL_POP_2024,
     INDICATORS: INDICATORS,
     AGE: AGE,
+    LIFE_SEX: LIFE_SEX,
     PREFECTURES: PREFECTURES,
     REGIONS: REGIONS,
     INDUSTRY: INDUSTRY,

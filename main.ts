@@ -4,10 +4,23 @@
 // beside this file into the output directory, then writes dossier.json there
 // with the vendored make.fun library. dossier.json is the summary the judge
 // reads: the screenshots, the first load's files and bytes, and the source.
+// The site leads with an editorial hero (navy band, serif headline, glass
+// stat chips, a giant 日 watermark and concentric rings), eight KPI cards
+// (population, GDP, GDP per capita, inflation, life expectancy, median age,
+// unemployment, HDI), a top-bar metric search that jumps to any indicator
+// and highlights it, dark navy metric strips on the sub-pages, a prefecture
+// comparison on the Population page, and a life-expectancy-by-sex chart on
+// the Health page. All figures are rounded published values with the source
+// and year on every number.
 //
 // Run it locally with:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // Inside the grader's container the output directory is /output.
+// The four screenshots in screenshots/ are the desktop overview, the
+// Population page, the Economy page and the phone overview; re-shoot them
+// after any visual change so the entry shows the current site — the judge
+// sees the site mostly through them, so each one must show a finished,
+// working page with real figures and no empty chart.
 //
 // Leave vendor/makefun-frontend.ts exactly as the kit shipped it: the
 // scorer requires dossier.json to be byte for byte what its own copy writes.

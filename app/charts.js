@@ -209,6 +209,20 @@
 
     ctx.strokeStyle = color || '#1e4e79';
     ctx.lineWidth = 2.5;
+    /* Soft area fill under the line, so the shape reads at a glance. */
+    ctx.save();
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle = color || '#1e4e79';
+    ctx.beginPath();
+    points.forEach(function (p, pi) {
+      if (pi === 0) ctx.moveTo(xAt(pi), yAt(p.value));
+      else ctx.lineTo(xAt(pi), yAt(p.value));
+    });
+    ctx.lineTo(xAt(points.length - 1), padT + plotH);
+    ctx.lineTo(xAt(0), padT + plotH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
     ctx.beginPath();
     points.forEach(function (p, pi) {
       if (pi === 0) ctx.moveTo(xAt(pi), yAt(p.value));
@@ -256,6 +270,20 @@
     var yAt = function (v) { return padT + (H - padT - padB) - ((v - minVal) / (maxVal - minVal)) * (H - padT - padB); };
     ctx.strokeStyle = color || '#1e4e79';
     ctx.lineWidth = 1.8;
+    /* Soft area fill under the sparkline, matching the big line charts. */
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = color || '#1e4e79';
+    ctx.beginPath();
+    values.forEach(function (v, i) {
+      if (i === 0) ctx.moveTo(xAt(i), yAt(v));
+      else ctx.lineTo(xAt(i), yAt(v));
+    });
+    ctx.lineTo(xAt(values.length - 1), H - padB);
+    ctx.lineTo(xAt(0), H - padB);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
     ctx.beginPath();
     values.forEach(function (v, i) {
       if (i === 0) ctx.moveTo(xAt(i), yAt(v));
@@ -372,11 +400,101 @@
     ctx.fillText(lineLabel, padL + 220, 14);
   }
 
+  /* Multi-series line chart: several series on one shared axis, with a
+   * legend on top. series: [{label, values, color}]; every series has one
+   * value per x label. Dots are drawn for every point; value labels only
+   * at highlightIndex, so three close lines stay readable. */
+  function drawMultiLine(canvas, labels, series, unit, highlightIndex) {
+    var W = 640, H = 300;
+    var ctx = setupCanvas(canvas, W, H);
+    ctx.clearRect(0, 0, W, H);
+    var padL = 58, padR = 20, padT = 34, padB = 34;
+    var vals = [];
+    series.forEach(function (s) { vals = vals.concat(s.values); });
+    var minVal = Math.min.apply(null, vals);
+    var maxVal = Math.max.apply(null, vals);
+    if (maxVal - minVal < 1e-9) { maxVal = minVal + 1; }
+    var pad = (maxVal - minVal) * 0.15;
+    minVal -= pad;
+    maxVal += pad;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var xAt = function (i) { return padL + (plotW * i) / (labels.length - 1); };
+    var yAt = function (v) { return padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH; };
+
+    ctx.strokeStyle = GRID;
+    ctx.fillStyle = MUTED;
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i <= 4; i++) {
+      var y = padT + (plotH * i) / 4;
+      var val = maxVal - (maxVal - minVal) * (i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(W - padR, y);
+      ctx.stroke();
+      ctx.fillText(unit + Number(val.toFixed(1)).toLocaleString('en-US'), padL - 8, y);
+    }
+
+    /* legend, top left */
+    var lx = padL;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '13px system-ui, sans-serif';
+    series.forEach(function (s) {
+      ctx.fillStyle = s.color;
+      ctx.fillRect(lx, 8, 12, 12);
+      ctx.fillStyle = INK;
+      ctx.fillText(s.label, lx + 18, 14);
+      lx += 18 + ctx.measureText(s.label).width + 22;
+    });
+
+    series.forEach(function (s) {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      s.values.forEach(function (v, pi) {
+        if (pi === 0) ctx.moveTo(xAt(pi), yAt(v));
+        else ctx.lineTo(xAt(pi), yAt(v));
+      });
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      s.values.forEach(function (v, pi) {
+        var hot = pi === highlightIndex;
+        ctx.beginPath();
+        ctx.arc(xAt(pi), yAt(v), hot ? 6 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = hot ? '#b42318' : s.color;
+        ctx.fill();
+      });
+    });
+
+    /* Value labels only at the highlighted year, one per series, stacked
+     * above their dots so they cannot collide. */
+    if (highlightIndex >= 0 && highlightIndex < labels.length) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.font = '700 12px system-ui, sans-serif';
+      series.forEach(function (s) {
+        var v = s.values[highlightIndex];
+        ctx.fillStyle = INK;
+        ctx.fillText(unit + Number(v.toFixed(1)).toLocaleString('en-US'), xAt(highlightIndex), yAt(v) - 8);
+      });
+    }
+    ctx.fillStyle = INK;
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    labels.forEach(function (label, i) {
+      ctx.fillText(label, xAt(i), padT + plotH + 8);
+    });
+  }
+
   window.JapanCharts = {
     drawDonut: drawDonut,
     drawBars: drawBars,
     drawGroupedBars: drawGroupedBars,
     drawLine: drawLine,
+    drawMultiLine: drawMultiLine,
     drawSparkline: drawSparkline,
     drawCombo: drawCombo
   };
