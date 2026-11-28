@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Japan in Numbers — National Statistics</title>
+<meta name="description" content="Japan in Numbers: national statistics for Japan — population, the economy, health and schooling, from published figures. Works offline.">
+<link rel="stylesheet" href="style.css">
+<script src="data.js" defer></script>
+<script src="charts.js" defer></script>
+<script src="views.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <p class="brand"><a href="#/">Japan in Numbers <span>National statistics</span></a></p>
+    <nav aria-label="Main navigation">
+      <a href="#/" data-nav="overview">Overview</a>
+      <a href="#/population" data-nav="population">Population</a>
+      <a href="#/economy" data-nav="economy">Economy</a>
+      <a href="#/health" data-nav="health">Health &amp; Education</a>
+    </nav>
+    <p class="year-pick">
+      <label for="yearSelect">Year</label>
+      <select id="yearSelect"></select>
+    </p>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p><strong>Japan in Numbers</strong> is a static site: every figure is baked into its own files, and nothing is fetched from the network. Your year, currency, region and sort choices are saved in this browser only.</p>
+    <p class="footer-links">
+      <a href="#/">Overview</a> · <a href="#/population">Population</a> · <a href="#/economy">Economy</a> · <a href="#/health">Health &amp; Education</a>
+    </p>
+    <p class="footer-note">Figures are rounded published values from the Statistics Bureau of Japan, the Ministry of Health, Labour and Welfare, the Cabinet Office, the Ministry of Finance, the World Bank, the OECD and UNDP. The latest year available varies by indicator (2023–2024).</p>
+  </div>
+</footer>
+</body>
+</html>
