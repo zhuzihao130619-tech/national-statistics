@@ -31,8 +31,13 @@ if (!existsSync(shotsDir)) {
   process.exit(1);
 }
 
-// Start from a clean output directory so stale files never ship.
-rmSync(out, { recursive: true, force: true });
+// Start from a clean output directory so stale files never ship. Do NOT
+// delete the output directory itself: the grader mounts it (a bind mount),
+// and removing a mount point fails with EBUSY. Remove only the entries
+// this script creates, inside the output directory.
+rmSync(join(out, 'app'), { recursive: true, force: true });
+rmSync(join(out, 'screenshots'), { recursive: true, force: true });
+rmSync(join(out, 'dossier.json'), { force: true });
 mkdirSync(join(out, 'app'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 cpSync(appDir, join(out, 'app'), { recursive: true });
