@@ -236,10 +236,148 @@
     });
   }
 
+  /* Sparkline: a small line chart for KPI cards. values are the yearly
+   * figures; the last point is drawn in the accent colour. Reads the
+   * canvas's displayed size so it fits the card it sits in. */
+  function drawSparkline(canvas, values, color) {
+    var W = canvas.clientWidth || 240;
+    var H = canvas.clientHeight || 36;
+    if (W < 40 || H < 10) { W = 240; H = 36; }
+    var ctx = setupCanvas(canvas, W, H);
+    ctx.clearRect(0, 0, W, H);
+    var minVal = Math.min.apply(null, values);
+    var maxVal = Math.max.apply(null, values);
+    if (maxVal - minVal < 1e-9) { maxVal = minVal + 1; }
+    var pad = (maxVal - minVal) * 0.15;
+    minVal -= pad;
+    maxVal += pad;
+    var padL = 3, padR = 3, padT = 4, padB = 4;
+    var xAt = function (i) { return padL + ((W - padL - padR) * i) / (values.length - 1); };
+    var yAt = function (v) { return padT + (H - padT - padB) - ((v - minVal) / (maxVal - minVal)) * (H - padT - padB); };
+    ctx.strokeStyle = color || '#1e4e79';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    values.forEach(function (v, i) {
+      if (i === 0) ctx.moveTo(xAt(i), yAt(v));
+      else ctx.lineTo(xAt(i), yAt(v));
+    });
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    var li = values.length - 1;
+    ctx.beginPath();
+    ctx.arc(xAt(li), yAt(values[li]), 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#b42318';
+    ctx.fill();
+  }
+
+  /* Combo chart: bars for one series, a line for another, on one shared
+   * % axis. bars: [{label, value}] (negative bars are drawn red);
+   * line: [{label, value}] with the same labels. */
+  function drawCombo(canvas, bars, line, unit, barLabel, lineLabel) {
+    var W = 640, H = 300;
+    var ctx = setupCanvas(canvas, W, H);
+    ctx.clearRect(0, 0, W, H);
+    var padL = 58, padR = 20, padT = 34, padB = 34;
+    var allVals = bars.map(function (b) { return b.value; }).concat(line.map(function (p) { return p.value; }));
+    var minVal = Math.min.apply(null, allVals.concat([0]));
+    var maxVal = Math.max.apply(null, allVals.concat([0]));
+    var pad = (maxVal - minVal) * 0.12 || 1;
+    minVal -= pad;
+    maxVal += pad;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var slotW = plotW / bars.length;
+    var xAt = function (i) { return padL + slotW * i + slotW / 2; };
+    var yAt = function (v) { return padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH; };
+    var yZero = yAt(0);
+
+    ctx.strokeStyle = GRID;
+    ctx.fillStyle = MUTED;
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i <= 4; i++) {
+      var y = padT + (plotH * i) / 4;
+      var val = maxVal - (maxVal - minVal) * (i / 4);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(W - padR, y);
+      ctx.stroke();
+      /* Percent is a suffix ("6.8%"), not a prefix. */
+      ctx.fillText(Number(val.toFixed(1)).toLocaleString('en-US') + unit, padL - 8, y);
+    }
+    /* zero line, darker so negative bars read clearly */
+    ctx.strokeStyle = '#b6ad99';
+    ctx.beginPath();
+    ctx.moveTo(padL, yZero);
+    ctx.lineTo(W - padR, yZero);
+    ctx.stroke();
+
+    var barW = Math.min(56, slotW * 0.55);
+    bars.forEach(function (b, bi) {
+      var y = b.value >= 0 ? yAt(b.value) : yZero;
+      var h = Math.abs(yAt(b.value) - yZero);
+      ctx.fillStyle = b.value < 0 ? '#b42318' : '#1e4e79';
+      ctx.fillRect(xAt(bi) - barW / 2, y, barW, h);
+      ctx.fillStyle = INK;
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = b.value >= 0 ? 'bottom' : 'top';
+      ctx.fillText((b.value > 0 ? '+' : '') + b.value.toFixed(1) + unit, xAt(bi), b.value >= 0 ? y - 4 : y + h + 4);
+      ctx.fillStyle = INK;
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.textBaseline = 'top';
+      ctx.fillText(b.label, xAt(bi), padT + plotH + 8);
+    });
+
+    ctx.strokeStyle = '#b42318';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    line.forEach(function (p, pi) {
+      if (pi === 0) ctx.moveTo(xAt(pi), yAt(p.value));
+      else ctx.lineTo(xAt(pi), yAt(p.value));
+    });
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    line.forEach(function (p, pi) {
+      ctx.beginPath();
+      ctx.arc(xAt(pi), yAt(p.value), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#b42318';
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(xAt(pi), yAt(p.value), 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    /* legend */
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.fillStyle = '#1e4e79';
+    ctx.fillRect(padL, 8, 12, 12);
+    ctx.fillStyle = INK;
+    ctx.fillText(barLabel, padL + 18, 14);
+    ctx.strokeStyle = '#b42318';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(padL + 190, 14);
+    ctx.lineTo(padL + 214, 14);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(padL + 202, 14, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#b42318';
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.fillText(lineLabel, padL + 220, 14);
+  }
+
   window.JapanCharts = {
     drawDonut: drawDonut,
     drawBars: drawBars,
     drawGroupedBars: drawGroupedBars,
-    drawLine: drawLine
+    drawLine: drawLine,
+    drawSparkline: drawSparkline,
+    drawCombo: drawCombo
   };
 })();

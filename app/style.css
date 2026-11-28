@@ -83,6 +83,35 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
 .stat .label { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .stat .value { margin: 4px 0 2px; font-size: 1.55rem; font-weight: 800; line-height: 1.2; }
 .stat .sub { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.stat .spark { display: block; width: 100%; height: 40px; margin: 6px 0 8px; }
+.stat .src { margin: 6px 0 0; color: var(--muted); font-size: 0.78rem; }
+
+/* Year-on-year chip inside a stat card */
+.yoy { font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+.yoy.good { color: var(--green); }
+.yoy.bad { color: var(--red); }
+.yoy.neutral { color: var(--muted); }
+
+/* Year capsule selector under each page title */
+.year-caps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.year-caps button {
+  padding: 6px 14px; border: 1px solid #c9c2b2; border-radius: 999px;
+  background: #fff; color: var(--ink); font: inherit; font-weight: 700;
+  font-size: 0.92rem; cursor: pointer;
+}
+.year-caps button:hover { border-color: var(--indigo); color: var(--indigo); }
+.year-caps button.on { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* Insights box at the bottom of each page */
+.insights { background: #fbf8ef; border-left: 4px solid var(--indigo); }
+.insights h2 { color: var(--indigo); }
+.insights p { margin: 0 0 10px; }
+.insights p:last-child { margin-bottom: 0; }
+
+/* Indicator search list */
+.indicator-list li a { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--ink); }
+.indicator-list li a:hover span:first-child { color: var(--indigo); text-decoration: underline; }
+.indicator-list .amt { color: var(--muted); }
 
 /* Fact grid */
 .fact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 12px; }

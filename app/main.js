@@ -61,6 +61,19 @@
     render();
   });
 
+  /* Year capsule buttons (rendered inside each page) do the same job as
+   * the header select. Delegated on <main> because pages re-render. */
+  main.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.year-caps button') : null;
+    if (!btn) return;
+    var y = parseInt(btn.dataset.year, 10);
+    if (y !== D.prefs.year && D.YEARS.indexOf(y) !== -1) {
+      D.prefs.year = y;
+      D.savePrefs();
+      render();
+    }
+  });
+
   window.addEventListener('hashchange', render);
 
   window.JapanApp = {

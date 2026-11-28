@@ -129,11 +129,79 @@
 
   function density(p) { return Math.round((p.pop * 1000000) / p.area); }
 
+  /* Percent change from the previous year, or null for the first year. */
+  function yoyPct(year, key) {
+    var p = prevYear(year);
+    if (p === null) return null;
+    var prev = YEAR_DATA[p][key];
+    if (!prev) return null;
+    return (YEAR_DATA[year][key] - prev) / Math.abs(prev) * 100;
+  }
+
+  /* One value per year for a YEAR_DATA key, for sparklines. */
+  function series(key) {
+    return YEARS.map(function (y) { return YEAR_DATA[y][key]; });
+  }
+
+  /* Nominal GDP growth in yen, % per year (2020–2024; 2019 has no prior
+   * year). Computed from the Cabinet Office yen figures already in
+   * YEAR_DATA — no new data. */
+  function gdpGrowth() {
+    var out = [];
+    for (var i = 1; i < YEARS.length; i++) {
+      var y = YEARS[i], p = YEARS[i - 1];
+      out.push({ label: String(y), value: (YEAR_DATA[y].gdpYen - YEAR_DATA[p].gdpYen) / YEAR_DATA[p].gdpYen * 100 });
+    }
+    return out;
+  }
+
+  /* Total population, 2024 (millions), for prefecture shares. */
+  var NATIONAL_POP_2024 = 124.1;
+
+  /* Every indicator on the site, for the search box. value(year) returns
+   * the display string for the selected year; currency follows the user's
+   * GDP currency choice. */
+  function gdpDisplay(year) {
+    return prefs.currency === 'yen'
+      ? '¥' + fmt(YEAR_DATA[year].gdpYen) + 'T'
+      : '$' + fmt(YEAR_DATA[year].gdpUsd, 1) + 'T';
+  }
+
+  var INDICATORS = [
+    { name: 'Population', page: '#/population', value: function (y) { return fmt(YEAR_DATA[y].pop, 1) + 'M'; } },
+    { name: 'GDP (nominal)', page: '#/economy', value: function (y) { return gdpDisplay(y); } },
+    { name: 'GDP per capita', page: '#/economy', value: function (y) { return '$' + fmt(YEAR_DATA[y].gdpPc); } },
+    { name: 'Life expectancy', page: '#/health', value: function (y) { return fmt(YEAR_DATA[y].life, 1) + ' years'; } },
+    { name: 'Median age', page: '#/population', value: function (y) { return fmt(YEAR_DATA[y].medianAge, 1) + ' years'; } },
+    { name: 'Unemployment', page: '#/economy', value: function (y) { return fmt(YEAR_DATA[y].unemp, 1) + '%'; } },
+    { name: 'Fertility rate', page: '#/population', value: function (y) { return fmt(YEAR_DATA[y].fertility, 2) + ' children per woman'; } },
+    { name: 'Health spending', page: '#/health', value: function (y) { return fmt(YEAR_DATA[y].healthPct, 1) + '% of GDP'; } },
+    { name: 'Exports', page: '#/economy', value: function (y) { return '$' + fmt(YEAR_DATA[y].exports) + 'B'; } },
+    { name: 'Imports', page: '#/economy', value: function (y) { return '$' + fmt(YEAR_DATA[y].imports) + 'B'; } },
+    { name: 'Trade balance', page: '#/economy', value: function (y) {
+      var b = YEAR_DATA[y].exports - YEAR_DATA[y].imports;
+      return (b >= 0 ? '+' : '−') + '$' + fmt(Math.abs(b)) + 'B' + (b >= 0 ? ' surplus' : ' deficit');
+    } },
+    { name: 'Aged 65+ share', page: '#/population', value: function (y) { return fmt(AGE[y].senior, 1) + '%'; } },
+    { name: 'Children (0–14) share', page: '#/population', value: function (y) { return fmt(AGE[y].young, 1) + '%'; } },
+    { name: 'Working-age (15–64) share', page: '#/population', value: function (y) { return fmt(AGE[y].working, 1) + '%'; } },
+    { name: 'Doctors per 1,000 people', page: '#/health', value: function () { return fmt(HEALTH_EDU.doctorsPer1000, 1); } },
+    { name: 'Hospital beds per 1,000 people', page: '#/health', value: function () { return fmt(HEALTH_EDU.bedsPer1000, 1); } },
+    { name: 'Literacy', page: '#/health', value: function () { return fmt(HEALTH_EDU.literacy) + '%'; } },
+    { name: 'Mean schooling', page: '#/health', value: function () { return fmt(HEALTH_EDU.meanSchooling, 1) + ' years'; } },
+    { name: 'Infant mortality', page: '#/health', value: function () { return fmt(HEALTH_EDU.infantMortality, 1) + ' per 1,000 births'; } }
+  ];
+
   window.JapanStats = {
     YEARS: YEARS,
     yearData: yearData,
     prevYear: prevYear,
     delta: delta,
+    yoyPct: yoyPct,
+    series: series,
+    gdpGrowth: gdpGrowth,
+    NATIONAL_POP_2024: NATIONAL_POP_2024,
+    INDICATORS: INDICATORS,
     AGE: AGE,
     PREFECTURES: PREFECTURES,
     REGIONS: REGIONS,
